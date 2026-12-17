@@ -1,0 +1,262 @@
+<?xml version="1.0" ?>
+<sdf version="1.8">
+  <world name="room_line_avoidance">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.002</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <!-- Core Gazebo Fortress System Plugins -->
+    <plugin filename="ignition-gazebo-physics-system" name="ignition::gazebo::systems::Physics"/>
+    <plugin filename="ignition-gazebo-user-commands-system" name="ignition::gazebo::systems::UserCommands"/>
+    <plugin filename="ignition-gazebo-scene-broadcaster-system" name="ignition::gazebo::systems::SceneBroadcaster"/>
+    <plugin filename="ignition-gazebo-sensors-system" name="ignition::gazebo::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+
+    <!-- Bright indoor lab/classroom lighting -->
+    <scene>
+      <ambient>0.75 0.75 0.75 1.0</ambient>
+      <background>0.90 0.92 0.94 1.0</background>
+      <shadows>false</shadows>
+    </scene>
+
+    <light type="directional" name="ceiling_light_main">
+      <cast_shadows>false</cast_shadows>
+      <pose>4.0 3.0 5.0 0 0 0</pose>
+      <diffuse>0.85 0.85 0.85 1</diffuse>
+      <specular>0.12 0.12 0.12 1</specular>
+      <direction>-0.12 0.08 -0.99</direction>
+    </light>
+
+    <!-- ===================== FLOOR (16m x 14m) ===================== -->
+    <model name="room_floor">
+      <static>true</static>
+      <pose>4.5 2.5 0 0 0 0</pose>
+      <link name="floor_link">
+        <collision name="floor_collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>24 24</size>
+            </plane>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>1.0</mu>
+                <mu2>1.0</mu2>
+              </ode>
+            </friction>
+          </surface>
+        </collision>
+        <visual name="floor_visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>16 14</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.82 0.83 0.84 1</ambient>
+            <diffuse>0.86 0.87 0.88 1</diffuse>
+            <specular>0.04 0.04 0.04 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ===================== SPACIOUS EMPTY ROOM WALLS (14m x 12m, low 0.55m walls so 3D camera never clips) ===================== -->
+    <!-- Interior bounds: x in [-2.0, +12.0], y in [-3.0, +9.0], height = 0.55m -->
+    <model name="room_walls">
+      <static>true</static>
+      <link name="walls_link">
+        <!-- North wall (+Y = +9.0m) -->
+        <collision name="wall_north_col">
+          <pose>5.0 9.0 0.275 0 0 0</pose>
+          <geometry><box><size>14.2 0.2 0.55</size></box></geometry>
+        </collision>
+        <visual name="wall_north_vis">
+          <pose>5.0 9.0 0.275 0 0 0</pose>
+          <geometry><box><size>14.2 0.2 0.55</size></box></geometry>
+          <material>
+            <ambient>0.84 0.85 0.86 1</ambient>
+            <diffuse>0.88 0.89 0.90 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- South wall (-Y = -3.0m) -->
+        <collision name="wall_south_col">
+          <pose>5.0 -3.0 0.275 0 0 0</pose>
+          <geometry><box><size>14.2 0.2 0.55</size></box></geometry>
+        </collision>
+        <visual name="wall_south_vis">
+          <pose>5.0 -3.0 0.275 0 0 0</pose>
+          <geometry><box><size>14.2 0.2 0.55</size></box></geometry>
+          <material>
+            <ambient>0.84 0.85 0.86 1</ambient>
+            <diffuse>0.88 0.89 0.90 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- East wall (+X = +12.0m) -->
+        <collision name="wall_east_col">
+          <pose>12.0 3.0 0.275 0 0 0</pose>
+          <geometry><box><size>0.2 12.2 0.55</size></box></geometry>
+        </collision>
+        <visual name="wall_east_vis">
+          <pose>12.0 3.0 0.275 0 0 0</pose>
+          <geometry><box><size>0.2 12.2 0.55</size></box></geometry>
+          <material>
+            <ambient>0.82 0.83 0.85 1</ambient>
+            <diffuse>0.86 0.87 0.88 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- West wall (-X = -2.0m) -->
+        <collision name="wall_west_col">
+          <pose>-2.0 3.0 0.275 0 0 0</pose>
+          <geometry><box><size>0.2 12.2 0.55</size></box></geometry>
+        </collision>
+        <visual name="wall_west_vis">
+          <pose>-2.0 3.0 0.275 0 0 0</pose>
+          <geometry><box><size>0.2 12.2 0.55</size></box></geometry>
+          <material>
+            <ambient>0.82 0.83 0.85 1</ambient>
+            <diffuse>0.86 0.87 0.88 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ===================== GREEN TAPE COURSE (Double 45-deg Left Turn) ===================== -->
+    <!-- Segment 1: (-0.30, 0.00) -> P1(4.80, 0.00)           [heading 0 deg, len 5.10m] -->
+    <!-- Segment 2: P1(4.80, 0.00) -> P2(5.5071, 0.7071)      [heading +45 deg, len 1.00m] -->
+    <!-- Segment 3: P2(5.5071, 0.7071) -> P3(5.5071, 2.9571)  [heading +90 deg, len 2.25m] -->
+    <model name="green_tape_course">
+      <static>true</static>
+      <link name="tape_link">
+        <!-- Segment 1: straight +X -->
+        <visual name="seg1_straight_x">
+          <pose>2.25 0.0 0.0008 0 0 0</pose>
+          <geometry><box><size>5.10 0.05 0.0015</size></box></geometry>
+          <material>
+            <ambient>0.06 0.62 0.22 1</ambient>
+            <diffuse>0.08 0.70 0.26 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+          </material>
+        </visual>
+
+        <!-- Corner cap P1 (4.80, 0.00) -->
+        <visual name="corner_p1">
+          <pose>4.80 0.0 0.0008 0 0 0</pose>
+          <geometry><cylinder><radius>0.025</radius><length>0.0015</length></cylinder></geometry>
+          <material>
+            <ambient>0.06 0.62 0.22 1</ambient>
+            <diffuse>0.08 0.70 0.26 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+          </material>
+        </visual>
+
+        <!-- Segment 2: 45-deg diagonal (length 1.00m, yaw +0.785398 rad) -->
+        <visual name="seg2_diag_45">
+          <pose>5.15355 0.35355 0.0008 0 0 0.78539816</pose>
+          <geometry><box><size>1.00 0.05 0.0015</size></box></geometry>
+          <material>
+            <ambient>0.06 0.62 0.22 1</ambient>
+            <diffuse>0.08 0.70 0.26 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+          </material>
+        </visual>
+
+        <!-- Corner cap P2 (5.5071, 0.7071) -->
+        <visual name="corner_p2">
+          <pose>5.50711 0.70711 0.0008 0 0 0</pose>
+          <geometry><cylinder><radius>0.025</radius><length>0.0015</length></cylinder></geometry>
+          <material>
+            <ambient>0.06 0.62 0.22 1</ambient>
+            <diffuse>0.08 0.70 0.26 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+          </material>
+        </visual>
+
+        <!-- Segment 3: straight +Y (compact length 2.25m, yaw +1.570796 rad) -->
+        <visual name="seg3_straight_y">
+          <pose>5.50711 1.83211 0.0008 0 0 1.57079633</pose>
+          <geometry><box><size>2.25 0.05 0.0015</size></box></geometry>
+          <material>
+            <ambient>0.06 0.62 0.22 1</ambient>
+            <diffuse>0.08 0.70 0.26 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ===================== BLUE CYLINDER 1: LEFT OF LINE (Seg 1) ===================== -->
+    <!-- Radius 0.06m, touching left edge of tape (+0.025 + 0.06 = +0.085m) at x = 1.40m -->
+    <model name="blue_pillar_left">
+      <static>true</static>
+      <pose>1.40 0.085 0.20 0 0 0</pose>
+      <link name="pillar_link">
+        <collision name="pillar_collision">
+          <geometry><cylinder><radius>0.06</radius><length>0.40</length></cylinder></geometry>
+        </collision>
+        <visual name="pillar_visual">
+          <geometry><cylinder><radius>0.06</radius><length>0.40</length></cylinder></geometry>
+          <material>
+            <ambient>0.08 0.25 0.82 1</ambient>
+            <diffuse>0.10 0.30 0.90 1</diffuse>
+            <specular>0.2 0.2 0.2 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ===================== BLUE CYLINDER 2: RIGHT OF LINE (Seg 1) ===================== -->
+    <!-- Radius 0.06m, touching right edge of tape (-0.025 - 0.06 = -0.085m) at x = 3.20m -->
+    <model name="blue_pillar_right">
+      <static>true</static>
+      <pose>3.20 -0.085 0.20 0 0 0</pose>
+      <link name="pillar_link">
+        <collision name="pillar_collision">
+          <geometry><cylinder><radius>0.06</radius><length>0.40</length></cylinder></geometry>
+        </collision>
+        <visual name="pillar_visual">
+          <geometry><cylinder><radius>0.06</radius><length>0.40</length></cylinder></geometry>
+          <material>
+            <ambient>0.08 0.25 0.82 1</ambient>
+            <diffuse>0.10 0.30 0.90 1</diffuse>
+            <specular>0.2 0.2 0.2 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ===================== BLUE CYLINDER 3: CENTER OF LINE (Seg 3) ===================== -->
+    <!-- Placed closer to the 45-deg corner exit on Segment 3 centerline at (5.50711, 1.85711) -->
+    <model name="blue_pillar_center">
+      <static>true</static>
+      <pose>5.50711 1.85711 0.20 0 0 0</pose>
+      <link name="pillar_link">
+        <collision name="pillar_collision">
+          <geometry><cylinder><radius>0.06</radius><length>0.40</length></cylinder></geometry>
+        </collision>
+        <visual name="pillar_visual">
+          <geometry><cylinder><radius>0.06</radius><length>0.40</length></cylinder></geometry>
+          <material>
+            <ambient>0.08 0.25 0.82 1</ambient>
+            <diffuse>0.10 0.30 0.90 1</diffuse>
+            <specular>0.2 0.2 0.2 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ===================== YAHBOOM MICROROS-PI5 ROBOT ===================== -->
+    <include>
+      <uri>model://yahboomcar</uri>
+      <pose>0.0 0.0 0.0455 0 0 0</pose>
+    </include>
+  </world>
+</sdf>

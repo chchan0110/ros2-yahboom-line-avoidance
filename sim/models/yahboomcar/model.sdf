@@ -1,0 +1,475 @@
+<?xml version="1.0"?>
+<sdf version="1.8">
+  <model name="yahboomcar">
+    <pose>0 0 0.0455 0 0 0</pose>
+
+    <!-- ===================== CHASSIS (base_link) ===================== -->
+    <link name="base_link">
+      <inertial>
+        <pose>-0.0038 -0.0005 -0.0067 0 0 0</pose>
+        <mass>0.85</mass>
+        <inertia>
+          <ixx>0.0018</ixx>
+          <iyy>0.0024</iyy>
+          <izz>0.0036</izz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyz>0</iyz>
+        </inertia>
+      </inertial>
+
+      <visual name="base_visual">
+        <geometry>
+          <mesh>
+            <uri>model://yahboomcar_description/meshes/base_link.STL</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.22 0.24 0.27 1</ambient>
+          <diffuse>0.28 0.30 0.34 1</diffuse>
+          <specular>0.35 0.35 0.35 1</specular>
+        </material>
+      </visual>
+
+      <collision name="base_collision">
+        <pose>0.002 0 0.004 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.160 0.112 0.068</size>
+          </box>
+        </geometry>
+      </collision>
+
+      <!-- Clean 3rd-person chase camera for desktop-free SIL demo rendering -->
+      <sensor name="chase_camera" type="camera">
+        <pose>-0.75 0.0 0.56 0 0.48 0</pose>
+        <topic>/chase_camera/image_raw</topic>
+        <update_rate>20</update_rate>
+        <ignition_frame_id>base_link</ignition_frame_id>
+        <always_on>true</always_on>
+        <visualize>false</visualize>
+        <camera>
+          <horizontal_fov>1.25</horizontal_fov>
+          <image>
+            <width>960</width>
+            <height>720</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.05</near>
+            <far>25.0</far>
+          </clip>
+        </camera>
+      </sensor>
+    </link>
+
+    <!-- ===================== IMU / BOARD (visual) ===================== -->
+    <link name="imu_Link">
+      <pose relative_to="base_link">-0.003 -0.003 0.0317 0 0 0</pose>
+      <inertial>
+        <mass>0.02</mass>
+        <inertia>
+          <ixx>0.00001</ixx>
+          <iyy>0.00001</iyy>
+          <izz>0.00001</izz>
+        </inertia>
+      </inertial>
+      <visual name="imu_visual">
+        <geometry>
+          <mesh>
+            <uri>model://yahboomcar_description/meshes/imu_Link.STL</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.15 0.16 0.18 1</ambient>
+          <diffuse>0.18 0.20 0.22 1</diffuse>
+          <specular>0.2 0.2 0.2 1</specular>
+        </material>
+      </visual>
+    </link>
+    <joint name="imu_Joint" type="fixed">
+      <parent>base_link</parent>
+      <child>imu_Link</child>
+    </joint>
+
+    <!-- ===================== 2D LIDAR (radar_Link) ===================== -->
+    <link name="radar_Link">
+      <pose relative_to="base_link">0 0 0.078934 0 0 0</pose>
+      <inertial>
+        <mass>0.04</mass>
+        <inertia>
+          <ixx>0.00001</ixx>
+          <iyy>0.00001</iyy>
+          <izz>0.00002</izz>
+        </inertia>
+      </inertial>
+      <visual name="radar_visual">
+        <geometry>
+          <mesh>
+            <uri>model://yahboomcar_description/meshes/radar_Link.STL</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.10 0.10 0.12 1</ambient>
+          <diffuse>0.14 0.14 0.16 1</diffuse>
+          <specular>0.3 0.3 0.3 1</specular>
+        </material>
+      </visual>
+
+      <sensor name="gpu_lidar" type="gpu_lidar">
+        <pose>0 0 -0.008 0 0 0</pose>
+        <topic>/scan</topic>
+        <update_rate>10</update_rate>
+        <ignition_frame_id>radar_Link</ignition_frame_id>
+        <always_on>true</always_on>
+        <visualize>true</visualize>
+        <lidar>
+          <scan>
+            <horizontal>
+              <samples>360</samples>
+              <resolution>1</resolution>
+              <min_angle>-3.14159265</min_angle>
+              <max_angle>3.14159265</max_angle>
+            </horizontal>
+          </scan>
+          <range>
+            <min>0.12</min>
+            <max>8.0</max>
+            <resolution>0.005</resolution>
+          </range>
+        </lidar>
+      </sensor>
+    </link>
+    <joint name="radar_Joint" type="fixed">
+      <parent>base_link</parent>
+      <child>radar_Link</child>
+    </joint>
+
+    <!-- ===================== CAMERA PTZ (jq1 -> jq2, tilted down ~30 deg) ===================== -->
+    <link name="jq1_Link">
+      <pose relative_to="base_link">0.064 0 0.014 0 0 0</pose>
+      <inertial>
+        <mass>0.015</mass>
+        <inertia>
+          <ixx>0.000005</ixx>
+          <iyy>0.000005</iyy>
+          <izz>0.000005</izz>
+        </inertia>
+      </inertial>
+      <visual name="jq1_visual">
+        <geometry>
+          <mesh>
+            <uri>model://yahboomcar_description/meshes/jq1_Link.STL</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.70 0.72 0.75 1</ambient>
+          <diffuse>0.78 0.80 0.82 1</diffuse>
+          <specular>0.4 0.4 0.4 1</specular>
+        </material>
+      </visual>
+    </link>
+    <joint name="jq1_Joint" type="fixed">
+      <parent>base_link</parent>
+      <child>jq1_Link</child>
+    </joint>
+
+    <link name="jq2_Link">
+      <!-- Pitch +0.34 rad (~19.5 deg downward) so lower ROI captures floor line while upper view sees obstacles & room -->
+      <pose relative_to="jq1_Link">0.016864 0.000085 0.023959 0 0.34 0</pose>
+      <inertial>
+        <mass>0.015</mass>
+        <inertia>
+          <ixx>0.000005</ixx>
+          <iyy>0.000005</iyy>
+          <izz>0.000005</izz>
+        </inertia>
+      </inertial>
+      <visual name="jq2_visual">
+        <geometry>
+          <mesh>
+            <uri>model://yahboomcar_description/meshes/jq2_Link.STL</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.18 0.18 0.20 1</ambient>
+          <diffuse>0.24 0.24 0.28 1</diffuse>
+          <specular>0.3 0.3 0.3 1</specular>
+        </material>
+      </visual>
+
+      <sensor name="front_camera" type="camera">
+        <!-- Slightly ahead of jq2_Link.STL front face (+0.0381m) to avoid self-occlusion -->
+        <pose>0.040 0 0.004 0 0 0</pose>
+        <topic>/camera/image_raw</topic>
+        <update_rate>30</update_rate>
+        <ignition_frame_id>jq2_Link</ignition_frame_id>
+        <always_on>true</always_on>
+        <visualize>false</visualize>
+        <camera>
+          <horizontal_fov>1.15</horizontal_fov>
+          <image>
+            <width>640</width>
+            <height>480</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.02</near>
+            <far>15.0</far>
+          </clip>
+        </camera>
+      </sensor>
+    </link>
+    <joint name="jq2_Joint" type="fixed">
+      <parent>jq1_Link</parent>
+      <child>jq2_Link</child>
+    </joint>
+
+    <!-- ===================== 4 WHEELS (all axes unified to +Y) ===================== -->
+    <!-- Front Left: zq_Link -->
+    <link name="zq_Link">
+      <pose relative_to="base_link">0.0455 0.0675 -0.02125 0 0 0</pose>
+      <inertial>
+        <mass>0.04</mass>
+        <inertia>
+          <ixx>0.000012</ixx>
+          <iyy>0.000020</iyy>
+          <izz>0.000012</izz>
+        </inertia>
+      </inertial>
+      <visual name="zq_visual">
+        <geometry>
+          <mesh>
+            <uri>model://yahboomcar_description/meshes/zq_Link.STL</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.12 0.12 0.13 1</ambient>
+          <diffuse>0.16 0.16 0.18 1</diffuse>
+          <specular>0.15 0.15 0.15 1</specular>
+        </material>
+      </visual>
+      <collision name="zq_collision">
+        <pose>0 0 0 1.5707963 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.024</radius>
+            <length>0.021</length>
+          </cylinder>
+        </geometry>
+        <surface>
+          <friction>
+            <ode>
+              <mu>1.0</mu>
+              <mu2>0.15</mu2>
+              <fdir1>1 0 0</fdir1>
+            </ode>
+          </friction>
+        </surface>
+      </collision>
+    </link>
+    <joint name="zq_Joint" type="revolute">
+      <parent>base_link</parent>
+      <child>zq_Link</child>
+      <axis>
+        <xyz>0 1 0</xyz>
+        <limit>
+          <lower>-1e16</lower>
+          <upper>1e16</upper>
+        </limit>
+      </axis>
+    </joint>
+
+    <!-- Rear Left: zh_Link -->
+    <link name="zh_Link">
+      <pose relative_to="base_link">-0.0495 0.0675 -0.02125 0 0 0</pose>
+      <inertial>
+        <mass>0.04</mass>
+        <inertia>
+          <ixx>0.000012</ixx>
+          <iyy>0.000020</iyy>
+          <izz>0.000012</izz>
+        </inertia>
+      </inertial>
+      <visual name="zh_visual">
+        <geometry>
+          <mesh>
+            <uri>model://yahboomcar_description/meshes/zh_Link.STL</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.12 0.12 0.13 1</ambient>
+          <diffuse>0.16 0.16 0.18 1</diffuse>
+          <specular>0.15 0.15 0.15 1</specular>
+        </material>
+      </visual>
+      <collision name="zh_collision">
+        <pose>0 0 0 1.5707963 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.024</radius>
+            <length>0.021</length>
+          </cylinder>
+        </geometry>
+        <surface>
+          <friction>
+            <ode>
+              <mu>1.0</mu>
+              <mu2>0.15</mu2>
+              <fdir1>1 0 0</fdir1>
+            </ode>
+          </friction>
+        </surface>
+      </collision>
+    </link>
+    <joint name="zh_Joint" type="revolute">
+      <parent>base_link</parent>
+      <child>zh_Link</child>
+      <axis>
+        <xyz>0 1 0</xyz>
+        <limit>
+          <lower>-1e16</lower>
+          <upper>1e16</upper>
+        </limit>
+      </axis>
+    </joint>
+
+    <!-- Front Right: yq_Link -->
+    <link name="yq_Link">
+      <pose relative_to="base_link">0.0455 -0.0675 -0.02125 0 0 0</pose>
+      <inertial>
+        <mass>0.04</mass>
+        <inertia>
+          <ixx>0.000012</ixx>
+          <iyy>0.000020</iyy>
+          <izz>0.000012</izz>
+        </inertia>
+      </inertial>
+      <visual name="yq_visual">
+        <geometry>
+          <mesh>
+            <uri>model://yahboomcar_description/meshes/yq_Link.STL</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.12 0.12 0.13 1</ambient>
+          <diffuse>0.16 0.16 0.18 1</diffuse>
+          <specular>0.15 0.15 0.15 1</specular>
+        </material>
+      </visual>
+      <collision name="yq_collision">
+        <pose>0 0 0 1.5707963 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.024</radius>
+            <length>0.021</length>
+          </cylinder>
+        </geometry>
+        <surface>
+          <friction>
+            <ode>
+              <mu>1.0</mu>
+              <mu2>0.15</mu2>
+              <fdir1>1 0 0</fdir1>
+            </ode>
+          </friction>
+        </surface>
+      </collision>
+    </link>
+    <joint name="yq_Joint" type="revolute">
+      <parent>base_link</parent>
+      <child>yq_Link</child>
+      <axis>
+        <xyz>0 1 0</xyz>
+        <limit>
+          <lower>-1e16</lower>
+          <upper>1e16</upper>
+        </limit>
+      </axis>
+    </joint>
+
+    <!-- Rear Right: yh_Link -->
+    <link name="yh_Link">
+      <pose relative_to="base_link">-0.0495 -0.0675 -0.02125 0 0 0</pose>
+      <inertial>
+        <mass>0.04</mass>
+        <inertia>
+          <ixx>0.000012</ixx>
+          <iyy>0.000020</iyy>
+          <izz>0.000012</izz>
+        </inertia>
+      </inertial>
+      <visual name="yh_visual">
+        <geometry>
+          <mesh>
+            <uri>model://yahboomcar_description/meshes/yh_Link.STL</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <ambient>0.12 0.12 0.13 1</ambient>
+          <diffuse>0.16 0.16 0.18 1</diffuse>
+          <specular>0.15 0.15 0.15 1</specular>
+        </material>
+      </visual>
+      <collision name="yh_collision">
+        <pose>0 0 0 1.5707963 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.024</radius>
+            <length>0.021</length>
+          </cylinder>
+        </geometry>
+        <surface>
+          <friction>
+            <ode>
+              <mu>1.0</mu>
+              <mu2>0.15</mu2>
+              <fdir1>1 0 0</fdir1>
+            </ode>
+          </friction>
+        </surface>
+      </collision>
+    </link>
+    <joint name="yh_Joint" type="revolute">
+      <parent>base_link</parent>
+      <child>yh_Link</child>
+      <axis>
+        <xyz>0 1 0</xyz>
+        <limit>
+          <lower>-1e16</lower>
+          <upper>1e16</upper>
+        </limit>
+      </axis>
+    </joint>
+
+    <!-- ===================== DIFF-DRIVE & JOINT STATE PLUGINS ===================== -->
+    <plugin filename="ignition-gazebo-diff-drive-system" name="ignition::gazebo::systems::DiffDrive">
+      <left_joint>zq_Joint</left_joint>
+      <left_joint>zh_Joint</left_joint>
+      <right_joint>yq_Joint</right_joint>
+      <right_joint>yh_Joint</right_joint>
+      <wheel_separation>0.135</wheel_separation>
+      <wheel_radius>0.024</wheel_radius>
+      <odom_publish_frequency>30</odom_publish_frequency>
+      <topic>/cmd_vel</topic>
+      <odom_topic>/odom</odom_topic>
+      <tf_topic>/tf</tf_topic>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_link</child_frame_id>
+      <max_linear_acceleration>2.0</max_linear_acceleration>
+      <max_angular_acceleration>4.0</max_angular_acceleration>
+    </plugin>
+
+    <plugin filename="ignition-gazebo-joint-state-publisher-system" name="ignition::gazebo::systems::JointStatePublisher">
+      <topic>/joint_states</topic>
+    </plugin>
+
+    <!-- Ground-truth pose publisher for exact SIL trajectory & clearance verification -->
+    <plugin filename="ignition-gazebo-odometry-publisher-system" name="ignition::gazebo::systems::OdometryPublisher">
+      <odom_frame>world</odom_frame>
+      <robot_base_frame>base_link</robot_base_frame>
+      <odom_publish_frequency>30</odom_publish_frequency>
+      <odom_topic>/ground_truth/odom</odom_topic>
+    </plugin>
+  </model>
+</sdf>
